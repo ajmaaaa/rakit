@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Susun PDF
+GenericName=Penggabung PDF
+Comment=Gabungkan file PDF dan atur urutan halaman
+Exec=susun-pdf %F
+Icon=id.local.SusunPDF
+Terminal=false
+Categories=Office;
+Keywords=PDF;Gabung;Merge;Urutan;Halaman;Putar;
+StartupNotify=true

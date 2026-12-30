@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+mcp-deps/
+.cargo/
+target/
+.DS_Store

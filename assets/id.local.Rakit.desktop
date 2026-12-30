@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Rakit Berkas
+GenericName=Konverter dan pengompres file
+Comment=Konversi Office, gambar dan PDF, susun halaman, kompres dan buat arsip
+Exec=rakit gui %F
+Icon=id.local.Rakit
+Terminal=false
+Categories=Office;
+Keywords=Kompres;Convert;PNG;JPEG;JPG;PDF;ZIP;DOCX;Susun;MCP;Rakit;
+StartupNotify=true

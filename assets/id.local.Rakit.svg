@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="lower" x2="1" y2=".3"><stop stop-color="#547aff"/><stop offset="1" stop-color="#384ac5"/></linearGradient>
+    <linearGradient id="middle" x2="1" y2=".2"><stop stop-color="#24c5f0"/><stop offset="1" stop-color="#0875cb"/></linearGradient>
+    <linearGradient id="top" x2=".85" y2=".6"><stop stop-color="#52f1c3"/><stop offset="1" stop-color="#009e99"/></linearGradient>
+  </defs>
+  <path fill="#233e91" d="M7 87v6q0 4 5 6l46 23q6 3 12 0l46-23q5-2 5-6v-6L64 63Z"/>
+  <path fill="url(#lower)" d="M12 81 58 58q6-3 12 0l46 23q10 5 0 10l-46 23q-6 3-12 0L12 91q-10-5 0-10Z"/>
+  <path fill="#005caa" d="M7 61v6q0 4 5 6l46 23q6 3 12 0l46-23q5-2 5-6v-6L64 37Z"/>
+  <path fill="url(#middle)" d="M12 55 58 32q6-3 12 0l46 23q10 5 0 10L70 88q-6 3-12 0L12 65q-10-5 0-10Z"/>
+  <path fill="#00746f" d="M7 35v6q0 4 5 6l46 23q6 3 12 0l46-23q5-2 5-6v-6L64 11Z"/>
+  <path fill="url(#top)" d="M12 29 58 6q6-3 12 0l46 23q10 5 0 10L70 62q-6 3-12 0L12 39Q2 34 12 29Z"/>
+  <path fill="white" fill-rule="evenodd" d="M35 34 64 19 93 34 64 49Zm16 0 13 7 13-7-13-7Z"/>
+</svg>
