@@ -19,7 +19,9 @@ CSS = b'''
 .space { padding: 14px 22px; }
 .drop { border: 2px dashed alpha(currentColor,.21); border-radius: 18px; background: alpha(currentColor,.018); padding: 18px 10px; }
 .drop image { color: var(--accent-color); }
-.active { background: alpha(#16b5ab,.18); border-radius: 16px; }
+.file-target:drop(active), .rail button.file-target:drop(active), .queue row:drop(active) {
+    background: alpha(#16b5ab,.22); outline: 2px solid var(--accent-color); outline-offset: -2px;
+}
 .actions { padding: 12px 20px; border-top: 1px solid var(--border-color); }
 .options { padding: 14px; }
 .summary { background: alpha(#13b0a0,.12); padding: 12px; border-radius: 12px; }
@@ -64,8 +66,8 @@ def launch(path):
     Gtk.FileLauncher(file=Gio.File.new_for_path(str(path))).launch(None)
 
 
-def editor():
-    Gio.Subprocess.new([str(BIN / 'susun-pdf')], Gio.SubprocessFlags.NONE)
+def editor(paths=()):
+    Gio.Subprocess.new([str(BIN / 'susun-pdf'), *paths], Gio.SubprocessFlags.NONE)
 
 
 class Window(Adw.ApplicationWindow):
@@ -98,6 +100,7 @@ class Window(Adw.ApplicationWindow):
                     tool = TOOLS[key]
                     btn = button(tool.title, lambda k=key: self.select(k), tool.icon)
                     self.nav[key] = btn
+                self.file_target(btn, key)
                 nav.append(btn)
         self.nav['mcp'] = button('AI & MCP', lambda: self.select('mcp'), 'network-wired-symbolic')
         self.rail = box(title, scroll(nav), Gtk.Separator(), self.nav['mcp'], vertical=True,
@@ -122,11 +125,7 @@ class Window(Adw.ApplicationWindow):
         self.toolbar.add_bottom_bar(self.footer)
         self.toolbar.set_hexpand(True)
         self.toast.set_child(box(self.rail, Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), self.toolbar, gap=0))
-        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        drop.connect('drop', lambda _, value, x, y: self.add(value.get_files()))
-        drop.connect('enter', self.drag_enter)
-        drop.connect('leave', lambda *_: self.toolbar.remove_css_class('active'))
-        self.toolbar.add_controller(drop)
+        self.file_target(self.toolbar)
         self.connect('close-request', self.close_request)
         self.select('compress')
 
@@ -138,11 +137,29 @@ class Window(Adw.ApplicationWindow):
             self.notice('Tunggu hingga proses selesai sebelum menutup aplikasi.')
         return self.busy
 
-    def drag_enter(self, *_):
-        if self.busy or self.key == 'mcp':
-            return Gdk.DragAction(0)
-        self.toolbar.add_css_class('active')
-        return Gdk.DragAction.COPY
+    def file_target(self, widget, key=None):
+        widget.add_css_class('file-target')
+        target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        target.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        target.connect('enter', lambda *_: Gdk.DragAction(0) if self.busy or (key or self.key) == 'mcp'
+                       else Gdk.DragAction.COPY)
+        target.connect('drop', self.drop_files, key)
+        widget.add_controller(target)
+
+    def drop_files(self, target, value, x, y, key):
+        if self.busy:
+            return False
+        files = value.get_files()
+        if key == 'editor':
+            paths = [file.get_path() for file in files]
+            if not all(p and Path(p).suffix.lower() == '.pdf' and Path(p).is_file() for p in paths):
+                self.notice('Seret hanya file PDF lokal ke Susun PDF.')
+                return False
+            editor(paths)
+            return True
+        if key:
+            self.select(key)
+        return self.add(files)
 
     def notice(self, text):
         self.toast.add_toast(Adw.Toast(title=text, use_markup=False))
@@ -214,6 +231,8 @@ class Window(Adw.ApplicationWindow):
         if len(paths) > old:
             self.refresh_files()
             return True
+        if not invalid:
+            self.notice('File sudah ada di daftar.')
         return False
 
     def select(self, key):
@@ -303,8 +322,30 @@ class Window(Adw.ApplicationWindow):
         elif delta is None:
             files.pop(index)
         else:
-            files.insert(index + delta, files.pop(index))
+            dest = index + delta
+            files.insert(dest, files.pop(index))
+            # Keep both drag controllers alive until GTK finishes the drop.
+            for pos in range(min(index, dest), max(index, dest) + 1):
+                self.names[pos].set_label(Path(files[pos]).name)
+                self.names[pos].set_tooltip_text(files[pos])
+            self.results.pop(self.key, None)
+            self.show_result()
+            return
         self.refresh_files()
+
+    def prepare_row(self, drag, x, y):
+        row = drag.get_widget()
+        drag.set_icon(Gtk.WidgetPaintable.new(row), int(x), int(y))
+        return Gdk.ContentProvider.new_for_value(row)
+
+    def drop_row(self, target, source, x, y):
+        row = target.get_widget()
+        if self.busy or source.get_parent() != row.get_parent():
+            return False
+        delta = row.get_index() - source.get_index()
+        if delta:
+            self.change(source.get_index(), delta)
+        return True
 
     def refresh_files(self, reset=True):
         if reset:
@@ -314,6 +355,7 @@ class Window(Adw.ApplicationWindow):
         self.run_btn.set_sensitive(bool(files))
         self.status.set_label(f'{len(files)} file' if files else 'Belum ada file')
         area = self.list_area
+        self.names = []
         while area.get_first_child():
             area.remove(area.get_first_child())
         tool = TOOLS[self.key]
@@ -326,11 +368,13 @@ class Window(Adw.ApplicationWindow):
                             label(formats, 'dim-label', 'caption', wrap=True, halign=Gtk.Align.CENTER), choose,
                             vertical=True, gap=10, css_classes=['drop']))
             return
-        area.append(box(label('Urutan file', 'heading', hexpand=True), button('Kosongkan', self.change)))
-        listing = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        hint = 'Seret baris untuk mengubah urutan' if len(files) > 1 else 'Seret file lain untuk menambah'
+        area.append(box(label(hint, 'heading', hexpand=True), button('Kosongkan', self.change)))
+        listing = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list', 'queue'])
         for i, name in enumerate(files):
             path = Path(name)
             text = label(path.name, hexpand=True, tooltip_text=name, ellipsize=Pango.EllipsizeMode.MIDDLE)
+            self.names.append(text)
             line = box(label(str(i + 1), 'dim-label'), text, gap=6, margin_start=12, margin_end=6,
                        margin_top=5, margin_bottom=5)
             if self.key in ('merge', 'album', 'archive'):
@@ -339,7 +383,17 @@ class Window(Adw.ApplicationWindow):
                     btn.set_sensitive(0 <= i + delta < len(files))
                     line.append(btn)
             line.append(button('Keluarkan dari daftar', lambda pos=i: self.change(pos), 'window-close-symbolic', icon_only=True))
-            listing.append(line)
+            row = Gtk.ListBoxRow(child=line, activatable=False)
+            if len(files) > 1:
+                line.prepend(icon('list-drag-handle-symbolic'))
+                line.set_cursor_from_name('grab')
+                drag = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+                drag.connect('prepare', self.prepare_row)
+                row.add_controller(drag)
+                drop = Gtk.DropTarget.new(Gtk.ListBoxRow, Gdk.DragAction.MOVE)
+                drop.connect('drop', self.drop_row)
+                row.add_controller(drop)
+            listing.append(row)
         area.append(listing)
 
     def run_job(self):

@@ -32,6 +32,8 @@ Tanpa jembatan ini, menu lain tetap berfungsi. Tata letak hasil ekspor Office be
 
 ## Pilih alat
 
+Seret satu atau beberapa file dari pengelola berkas ke area kerja atau langsung ke nama alat di sidebar. Untuk menambah file, lepaskan di atas daftar yang sudah ada. Seret baris ke posisi baru sebelum memprosesnya. Di **Susun PDF**, seret pratinjau untuk memindahkan halaman satu per satu.
+
 | Menu | Fungsi |
 | --- | --- |
 | Kompres pintar | Optimalkan PDF, JPG, PNG atau WebP. Tampilkan perbandingan ukuran. |
