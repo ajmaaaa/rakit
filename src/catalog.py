@@ -43,11 +43,11 @@ TOOLS = {
 # The first choice is also the default in the GUI, CLI and MCP.
 CHOICES = {
     'format': {'png': 'PNG', 'jpg': 'JPG', 'webp': 'WebP', 'avif': 'AVIF', 'bmp': 'BMP', 'tiff': 'TIFF'},
-    'layout': {'auto': 'A4 otomatis', 'original': 'Asli · 96 dpi', 'portrait': 'A4 tegak', 'landscape': 'A4 mendatar'},
+    'layout': {'auto': 'A4 otomatis', 'original': 'Ukuran asli (96 dpi)', 'portrait': 'A4 tegak', 'landscape': 'A4 mendatar'},
     'mode': {'combined': 'Gabungkan', 'separate': 'Per file'},
     'rotate': {0: 'Tanpa rotasi', 90: '90°', 180: '180°', 270: '270°'},
-    'compression': {'lossless': 'Tanpa penurunan kualitas', 'balanced': 'Seimbang · lossy', 'small': 'Ukuran kecil · lossy'},
-    'archive': {'zip': 'ZIP · kompatibel', 'tar.xz': 'TAR.XZ · padat'},
+    'compression': {'lossless': 'Tanpa penurunan kualitas', 'balanced': 'Seimbang', 'small': 'Ukuran kecil'},
+    'archive': {'zip': 'ZIP', 'tar.xz': 'TAR.XZ'},
 }
 NUMBERS = {'quality': (1, 100, 90), 'max_side': (0, 16000, 0), 'group': (1, 100000, 1), 'dpi': (36, 600, 150)}
 LABELS = {'format': 'Format', 'quality': 'Kualitas', 'max_side': 'Sisi maks. (px)', 'layout': 'Kertas',

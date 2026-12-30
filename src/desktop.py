@@ -7,6 +7,7 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from catalog import APP, BIN, CHOICES, EXPORT, INBOX, LABELS, NUMBERS, OUTBOX, TOOLS, choices
+from file_drop import install_file_drop
 
 APP_ID = 'id.local.Rakit'
 ICON = Path(GLib.get_user_data_dir()) / 'icons/hicolor/scalable/apps' / f'{APP_ID}.svg'
@@ -138,18 +139,12 @@ class Window(Adw.ApplicationWindow):
         return self.busy
 
     def file_target(self, widget, key=None):
-        widget.add_css_class('file-target')
-        target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        target.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        target.connect('enter', lambda *_: Gdk.DragAction(0) if self.busy or (key or self.key) == 'mcp'
-                       else Gdk.DragAction.COPY)
-        target.connect('drop', self.drop_files, key)
-        widget.add_controller(target)
+        install_file_drop(widget, lambda files: self.drop_files(files, key), self.alert,
+                          lambda: not self.busy and (key or self.key) != 'mcp')
 
-    def drop_files(self, target, value, x, y, key):
+    def drop_files(self, files, key):
         if self.busy:
             return False
-        files = value.get_files()
         if key == 'editor':
             paths = [file.get_path() for file in files]
             if not all(p and Path(p).suffix.lower() == '.pdf' and Path(p).is_file() for p in paths):
@@ -198,7 +193,7 @@ class Window(Adw.ApplicationWindow):
         tool = TOOLS[self.key]
         dialog = Gtk.FileDialog(title='Pilih satu atau beberapa file')
         if tool.types:
-            filter_ = Gtk.FileFilter(name=' · '.join(tool.types).upper())
+            filter_ = Gtk.FileFilter(name=', '.join(tool.types).upper())
             for suffix in tool.types:
                 filter_.add_suffix(suffix)
             filters = Gio.ListStore.new(Gtk.FileFilter)
@@ -276,7 +271,7 @@ class Window(Adw.ApplicationWindow):
                 field.set_value(settings.get(opt, default))
                 field.set_width_chars(4)
             else:
-                field = Gtk.Entry(placeholder_text='Semua · contoh 1,3-5', width_chars=10)
+                field = Gtk.Entry(placeholder_text='Semua atau 1,3-5', width_chars=10)
                 field.set_text(settings.get(opt, ''))
             self.inputs[opt] = field
             fields.append(box(label(LABELS[opt], 'caption', 'dim-label'), field, vertical=True, gap=5, hexpand=True))
@@ -363,7 +358,7 @@ class Window(Adw.ApplicationWindow):
             choose = button('Pilih file', self.choose, style='suggested-action')
             choose.add_css_class('pill')
             choose.set_halign(Gtk.Align.CENTER)
-            formats = '  ·  '.join(s.upper() for s in tool.types) or 'Semua jenis file lokal'
+            formats = ', '.join(s.upper() for s in tool.types) or 'Semua jenis file lokal'
             area.append(box(icon(tool.icon, 38), label('Seret file ke sini', 'title-3', halign=Gtk.Align.CENTER),
                             label(formats, 'dim-label', 'caption', wrap=True, halign=Gtk.Align.CENTER), choose,
                             vertical=True, gap=10, css_classes=['drop']))
@@ -440,9 +435,9 @@ class Window(Adw.ApplicationWindow):
         before, after = result['input_bytes'], result['output_bytes']
         info = f'{len(paths)} file dibuat'
         if self.key in ('archive', 'compress', 'image') and before:
-            info += f'  ·  {GLib.format_size(before)} → {GLib.format_size(after)}'
+            info += f': {GLib.format_size(before)} → {GLib.format_size(after)}'
             if after < before:
-                info += f'  ·  Hemat {100 * (1 - after / before):.1f}%'
+                info += f' (hemat {100 * (1 - after / before):.1f}%)'
         line = box(label(info, 'heading', wrap=True, hexpand=True))
         if paths:
             if len(paths) == 1:
@@ -467,7 +462,7 @@ class Window(Adw.ApplicationWindow):
                             label(subtitle, 'dim-label', wrap=True), vertical=True, gap=3, hexpand=True),
                             button('Buka folder', lambda f=folder: launch(f)), css_classes=['card', 'options']))
         page.append(label('Contoh: “Pakai Rakit untuk mengubah semua DOCX di Masukan ke PDF, lalu gabungkan sesuai urutan nama.”', wrap=True))
-        page.append(box(label('MCP lokal · stdio', 'heading'), label(str(APP) + ' mcp', 'monospace', selectable=True, wrap=True),
+        page.append(box(label('MCP lokal (stdio)', 'heading'), label(str(APP) + ' mcp', 'monospace', selectable=True, wrap=True),
                         button('Salin konfigurasi MCP', copy_config, 'edit-copy-symbolic'), vertical=True, css_classes=['card', 'options']))
         page.append(label('Tidak ada port jaringan. Hasil dari menu desktop disimpan terpisah di Ekspor kecuali kamu memilih folder lain.',
                           'dim-label', wrap=True))

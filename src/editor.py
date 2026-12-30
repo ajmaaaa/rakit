@@ -10,11 +10,13 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
+from file_drop import install_file_drop
+
 APP_ID = 'id.local.SusunPDF'
 ICON = Path(GLib.get_user_data_dir()) / 'icons/hicolor/scalable/apps' / f'{APP_ID}.svg'
 CSS = b'''
 .drop-area { border: 2px dashed alpha(currentColor, .23); border-radius: 22px; margin: 24px; }
-.drop-area:drop(active), .target { border-color: var(--accent-bg-color); background: alpha(var(--accent-bg-color), .1); }
+.file-target:drop(active) { background: alpha(var(--accent-bg-color), .1); }
 gridview { padding: 12px; background-color: transparent; }
 gridview > child { padding: 6px; border-radius: 16px; }
 gridview > child:selected { background: alpha(var(--accent-bg-color), .14); color: inherit; }
@@ -224,11 +226,7 @@ class Window(Adw.ApplicationWindow):
         hint = Gtk.Label(label='Seret halaman untuk mengubah urutan. Klik dua kali untuk memperbesar.',
                          xalign=0, css_classes=['hint', 'dim-label'])
         self.stack.add_named(column(hint, scroll, spacing=0), 'pages')
-        files = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        files.connect('drop', lambda _, value, x, y: self.add_files(value.get_files()))
-        files.connect('enter', self.drag_enter)
-        files.connect('leave', lambda _: self.stack.remove_css_class('target'))
-        self.stack.add_controller(files)
+        install_file_drop(self.stack, self.add_files, self.alert)
 
         self.previous = button('Geser ke kiri', lambda: self.shift(-1), icon='go-previous-symbolic')
         self.next = button('Geser ke kanan', lambda: self.shift(1), icon='go-next-symbolic')
@@ -253,10 +251,6 @@ class Window(Adw.ApplicationWindow):
             self.add_action(action)
             app.set_accels_for_action('win.' + name, [key])
         self.refresh()
-
-    def drag_enter(self, *_):
-        self.stack.add_css_class('target')
-        return Gdk.DragAction.COPY
 
     def alert(self, title, message):
         dialog = Adw.AlertDialog.new(title, message)
@@ -401,7 +395,7 @@ class Window(Adw.ApplicationWindow):
             return
         view = Adw.ToolbarView(content=picture)
         view.add_top_bar(Adw.HeaderBar())
-        dialog = Adw.Dialog(title=f'{pos + 1} · {page.source.path.name} · Halaman {page.index + 1}',
+        dialog = Adw.Dialog(title=f'{pos + 1}: {page.source.path.name} (halaman {page.index + 1})',
                             content_width=720, content_height=880, child=view)
         dialog.present(self)
 

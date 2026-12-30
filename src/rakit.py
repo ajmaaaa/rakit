@@ -11,7 +11,7 @@ def main():
     if len(sys.argv) == 1 or sys.argv[1] == 'gui':
         from desktop import Rakit
         return Rakit().run([sys.argv[0], *sys.argv[2:]])
-    parser = argparse.ArgumentParser(prog='rakit', description='Rakit Berkas · jalankan tanpa argumen untuk membuka aplikasi.')
+    parser = argparse.ArgumentParser(prog='rakit', description='Jalankan rakit tanpa argumen untuk membuka aplikasi.')
     commands = parser.add_subparsers(dest='action', required=True)
     commands.add_parser('gui', help='Buka antarmuka desktop')
     commands.add_parser('mcp', help='MCP lokal lewat stdio, hanya untuk folder Documents/Rakit')
